@@ -140,7 +140,10 @@
       "updateFailedCheckFormat": "Não foi possível atualizar o atalho para \"{{hotkey}}\". Verifique se o formato é válido.",
       "trySuggestions": "Tente: {{suggestions}}",
       "slotConflict": "Este atalho já está sendo usado para {{slot}}.",
-      "cosmicConfigReadOnly": "O OpenWhispr não conseguiu salvar seu atalho na configuração do COSMIC. Verifique se ~/.config/cosmic tem permissão de gravação."
+      "cosmicConfigReadOnly": "O OpenWhispr não conseguiu salvar seu atalho na configuração do COSMIC. Verifique se ~/.config/cosmic tem permissão de gravação.",
+      "leftControlOnlyMac": "Control esquerdo sozinho atualmente só é compatível com macOS.",
+      "hybridOnlyMac": "O modo híbrido (Segurar + Toque duplo) atualmente só é compatível com macOS.",
+      "hybridNeedsStandaloneKey": "O modo híbrido exige uma tecla autônoma no macOS (como Control esquerdo, Option direito ou Globe/Fn). Use Toque ou Segurar para \"{{hotkey}}\"."
     }
   },
   "systemSettings": {
@@ -212,7 +215,8 @@
     "deviceLocalOnly": "Este dispositivo usa apenas processamento local. Os recursos na nuvem estão indisponíveis, inclusive para contas que já estavam conectadas.",
     "deviceSignInRequired": "Sua organização exige login neste dispositivo.",
     "devicePolicyInvalid": "Não foi possível ler a política do dispositivo ou ela é inválida. Contate seu administrador. O OpenWhispr não pode ser usado até a correção da política.",
-    "deviceWorkspaceUnavailable": "Este dispositivo exige processamento local, mas a política do espaço de trabalho da conta salva está indisponível. Saia para continuar sem essa conta ou contate seu administrador."
+    "deviceWorkspaceUnavailable": "Este dispositivo exige processamento local, mas a política do espaço de trabalho da conta salva está indisponível. Saia para continuar sem essa conta ou contate seu administrador.",
+    "hybrid": "Híbrido"
   },
   "onboarding": {
     "rehaul": {
@@ -595,7 +599,9 @@
       "test": "Teste",
       "hotkeyToStartStop": "{{hotkey}} para iniciar/parar",
       "holdHotkey": "Segure {{hotkey}}",
-      "textareaPlaceholder": "Clique aqui e use seu atalho para ditar..."
+      "textareaPlaceholder": "Clique aqui e use seu atalho para ditar...",
+      "hybridDescription": "Segure para falar ou toque duas vezes para mãos livres",
+      "hybridHotkey": "Segure {{hotkey}} ou toque duas vezes"
     },
     "connectivity": {
       "title": "Não conseguimos acessar o OpenWhispr Cloud nesta rede",
@@ -2080,7 +2086,8 @@
         "hyprlandUnbindDescription": "No Hyprland, o OpenWhispr reserva o atalho selecionado. Qualquer atalho existente do Hyprland que use a mesma combinação de teclas será desvinculado quando o OpenWhispr registar o atalho.",
         "waylandXWaylandOnlyTitle": "Aplicativos Wayland precisam de um atalho no compositor ou acesso de entrada",
         "waylandXWaylandOnlyDescription": "Neste ambiente Wayland, o OpenWhispr só detecta atalhos enquanto uma janela XWayland está em foco. Associe este comando na configuração do seu compositor para ditar em qualquer aplicativo:",
-        "waylandInputGroupOption": "Ou conceda acesso aos dispositivos de entrada do teclado para que os atalhos de Toque e Segurar do OpenWhispr funcionem diretamente (encerre a sessão e entre novamente depois):"
+        "waylandInputGroupOption": "Ou conceda acesso aos dispositivos de entrada do teclado para que os atalhos de Toque e Segurar do OpenWhispr funcionem diretamente (encerre a sessão e entre novamente depois):",
+        "hybridHint": "Segure enquanto fala ou toque duas vezes para travar a escuta contínua (pressione novamente para parar)."
       },
       "meetingHotkey": {
         "title": "Atalho modo reunião",

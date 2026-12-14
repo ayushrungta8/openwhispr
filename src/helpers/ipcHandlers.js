@@ -7222,6 +7222,7 @@ class IPCHandlers {
           isGlobeLikeHotkey,
           isModifierOnlyHotkey,
           isRightSideModifier,
+          isLeftControlHotkey,
           isMouseButtonHotkey,
         } = require("./hotkeyManager");
         const usesNativeListener = (hotkey) =>
@@ -7229,7 +7230,8 @@ class IPCHandlers {
           isGlobeLikeHotkey(hotkey) ||
           isMouseButtonHotkey(hotkey) ||
           isModifierOnlyHotkey(hotkey) ||
-          isRightSideModifier(hotkey);
+          isRightSideModifier(hotkey) ||
+          isLeftControlHotkey(hotkey);
 
         if (enabled) {
           // Entering capture mode — unregister ALL slots so none intercept keypresses.
@@ -7456,6 +7458,7 @@ class IPCHandlers {
       const primaryHotkey =
         (requestedList && parseHotkeyList(requestedList)[0]) || hotkeyManager.getCurrentHotkey();
       const holdFailure = hotkeyManager.getHoldFailure(requestedList);
+      const hybridFailure = hotkeyManager.getHybridFailure?.(requestedList) ?? null;
       const isUsingNativeShortcut = this.windowManager.isUsingNativeShortcutHotkeys();
       const gnomeHoldRelease = hotkeyManager.getGnomeHoldReleaseHelp(primaryHotkey);
 
@@ -7468,6 +7471,8 @@ class IPCHandlers {
         isUsingNativeShortcut,
         supportsPushToTalk: !holdFailure,
         pushToTalkUnavailableReason: holdFailure?.error ?? null,
+        supportsHybridMode: !hybridFailure,
+        hybridUnavailableReason: hybridFailure?.error ?? null,
         // Lets the renderer show the setup box outside push mode, where the
         // disabled-Hold tooltip is the only other place this surfaces. Desktop
         // backends see their own hotkeys, so access matters only without one.

@@ -140,7 +140,10 @@
       "updateFailedCheckFormat": "Impossibile aggiornare la scorciatoia a \"{{hotkey}}\". Verifica che il formato sia valido.",
       "trySuggestions": "Prova: {{suggestions}}",
       "slotConflict": "Questa scorciatoia è già utilizzata per {{slot}}.",
-      "cosmicConfigReadOnly": "OpenWhispr non ha potuto salvare la scorciatoia nella configurazione di COSMIC. Verifica che ~/.config/cosmic sia scrivibile."
+      "cosmicConfigReadOnly": "OpenWhispr non ha potuto salvare la scorciatoia nella configurazione di COSMIC. Verifica che ~/.config/cosmic sia scrivibile.",
+      "leftControlOnlyMac": "Control sinistro da solo è attualmente supportato solo su macOS.",
+      "hybridOnlyMac": "La modalità ibrida (Tieni premuto + Doppio tocco) è attualmente supportata solo su macOS.",
+      "hybridNeedsStandaloneKey": "La modalità ibrida richiede un tasto macOS autonomo (come Control sinistro, Option destro o Globe/Fn). Usa Tocco o Tieni premuto per \"{{hotkey}}\"."
     }
   },
   "systemSettings": {
@@ -248,7 +251,8 @@
     "deviceLocalOnly": "Questo dispositivo usa solo elaborazione locale. Le funzioni cloud non sono disponibili, anche per gli account già connessi.",
     "deviceSignInRequired": "La tua organizzazione richiede l’accesso su questo dispositivo.",
     "devicePolicyInvalid": "La policy del dispositivo non è leggibile o non è valida. Contatta l’amministratore. OpenWhispr non può essere usato finché la policy non viene corretta.",
-    "deviceWorkspaceUnavailable": "Questo dispositivo richiede elaborazione locale, ma la policy dello spazio di lavoro dell’account salvato non è disponibile. Esci per continuare senza quell’account o contatta l’amministratore."
+    "deviceWorkspaceUnavailable": "Questo dispositivo richiede elaborazione locale, ma la policy dello spazio di lavoro dell’account salvato non è disponibile. Esci per continuare senza quell’account o contatta l’amministratore.",
+    "hybrid": "Ibrido"
   },
   "onboarding": {
     "rehaul": {
@@ -631,7 +635,9 @@
       "test": "Test",
       "hotkeyToStartStop": "{{hotkey}} per avviare/fermare",
       "holdHotkey": "Tieni premuto {{hotkey}}",
-      "textareaPlaceholder": "Clicca qui e usa la scorciatoia per dettare..."
+      "textareaPlaceholder": "Clicca qui e usa la scorciatoia per dettare...",
+      "hybridDescription": "Tieni premuto per parlare o tocca due volte per mani libere",
+      "hybridHotkey": "Tieni premuto {{hotkey}} o tocca due volte"
     },
     "connectivity": {
       "title": "Non riusciamo a raggiungere OpenWhispr Cloud da questa rete",
@@ -2116,7 +2122,8 @@
         "hyprlandUnbindDescription": "Su Hyprland, OpenWhispr riserva la scorciatoia selezionata. Qualsiasi associazione Hyprland esistente che usa la stessa combinazione di tasti verrà rimossa quando OpenWhispr registra la sua scorciatoia.",
         "waylandXWaylandOnlyTitle": "Le app Wayland richiedono una scorciatoia del compositor o l'accesso all'input",
         "waylandXWaylandOnlyDescription": "Su questo desktop Wayland, OpenWhispr rileva le scorciatoie solo quando una finestra XWayland è attiva. Associa questo comando nella configurazione del tuo compositor per dettare ovunque:",
-        "waylandInputGroupOption": "Oppure concedi l'accesso ai dispositivi di input della tastiera affinché le scorciatoie Tocca e Tieni premuto di OpenWhispr funzionino direttamente (esci e rientra nella sessione dopo):"
+        "waylandInputGroupOption": "Oppure concedi l'accesso ai dispositivi di input della tastiera affinché le scorciatoie Tocca e Tieni premuto di OpenWhispr funzionino direttamente (esci e rientra nella sessione dopo):",
+        "hybridHint": "Tieni premuto mentre parli oppure tocca due volte per bloccare l’ascolto continuo (premi di nuovo per fermare)."
       },
       "meetingHotkey": {
         "title": "Scorciatoia modalità meeting",

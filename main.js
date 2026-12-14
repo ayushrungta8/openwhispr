@@ -1532,12 +1532,14 @@ function startAuthBridgeServer() {
 // registration. Elsewhere, check the hotkey that registered. This is a runtime
 // fallback, not a change to the user's saved preference: the next launch retries it.
 async function dropUnsupportedStartupHold() {
-  if (windowManager.getActivationMode() !== "push") return;
+  const mode = windowManager.getActivationMode();
+  if (mode !== "push" && mode !== "hybrid") return;
   const manager = windowManager.hotkeyManager;
   const hotkey = manager.isUsingNativeShortcut()
     ? await manager.getSavedDictationHotkey()
     : manager.getCurrentHotkey();
-  const failure = manager.getHoldFailure(hotkey);
+  const failure =
+    mode === "hybrid" ? manager.getHybridFailure?.(hotkey) : manager.getHoldFailure(hotkey);
   if (failure) {
     if (failure.reason === "unrecognized_key") reportLinuxHotkeyRefusal(hotkey, failure.error);
     const changed = await windowManager.setActivationModeCache("tap");
@@ -1677,6 +1679,7 @@ async function startApp() {
             }
           }
           windowManager.resetWindowsPushState();
+          windowManager.resetMacNativeDictationState?.();
           windowManager.reconcileNativeKeyListeners();
         };
         return windowManager.hotkeyManager?.runExclusive
@@ -1719,6 +1722,9 @@ async function startApp() {
   }
 
   windowManager.onDictationStateChanged = (state, voiceAgentRequested) => {
+    if (state === "idle" || state === "processing") {
+      windowManager.handleMacNativeDictationEnded?.();
+    }
     ipcHandlers.dictationSpeechPrewarm.setLifecycleState(state);
     ipcHandlers.dictationCleanupPrewarm.setLifecycleState(state, voiceAgentRequested);
     trayManager?.updateTrayMenu();
@@ -1970,11 +1976,20 @@ async function startApp() {
 
   if (process.platform === "darwin") {
     const { isGlobeLikeHotkey, isMouseButtonHotkey } = require("./src/helpers/hotkeyManager");
-    let globeKeyDownTime = 0;
-    let globeKeyIsRecording = false;
-    let globeLastStopTime = 0;
-    const MIN_HOLD_DURATION_MS = 150;
-    const POST_STOP_COOLDOWN_MS = 300;
+    const { createMacNativeDictationController } = require("./src/helpers/macNativeActivation");
+    const macNativeController = createMacNativeDictationController({
+      windowManager,
+      textEditMonitor,
+      debugLogger,
+      now: () => Date.now(),
+      setTimer: (fn, ms) => setTimeout(fn, ms),
+      clearTimer: (id) => {
+        if (typeof clearTimeout === "function") clearTimeout(id);
+      },
+    });
+    windowManager.resetMacNativeDictationState = () => macNativeController.reset();
+    windowManager.handleMacNativeDictationEnded = () =>
+      macNativeController.handleExternalDictationStop();
 
     globeKeyManager.on("globe-down", async () => {
       const currentHotkey = hotkeyManager.getCurrentHotkey && hotkeyManager.getCurrentHotkey();
@@ -1990,36 +2005,15 @@ async function startApp() {
         windowManager.controlPanelWindow.webContents.send("globe-key-pressed");
       }
 
+      if (hotkeyManager.isInListeningMode && hotkeyManager.isInListeningMode()) return;
+
       // Handle dictation if Globe/Fn is one of the dictation hotkeys
-      const dictationUsesGlobe = hotkeyManager.getSlotHotkeys("dictation").some(isGlobeLikeHotkey);
-      if (dictationUsesGlobe) {
+      const globeDictationKey = hotkeyManager.getSlotHotkeys("dictation").find(isGlobeLikeHotkey);
+      if (globeDictationKey) {
         if (mainWindowLive && windowManager.isDictationProcessing()) {
           debugLogger?.debug("[Globe] Ignored — dictation processing");
         } else if (mainWindowLive) {
-          const activationMode = windowManager.getActivationMode();
-          if (activationMode === "push") {
-            const now = Date.now();
-            if (now - globeLastStopTime < POST_STOP_COOLDOWN_MS) {
-              debugLogger?.debug("[Globe] Ignored — cooldown active");
-              return;
-            }
-            // Capture target app PID BEFORE showing the overlay
-            const targetPidPromise = textEditMonitor?.captureTargetPid?.();
-            windowManager.showDictationPanel({ reposition: true, targetPidPromise });
-            windowManager.sendPrepareDictation();
-            const pressTime = now;
-            globeKeyDownTime = pressTime;
-            globeKeyIsRecording = false;
-            setTimeout(async () => {
-              if (globeKeyDownTime === pressTime && !globeKeyIsRecording) {
-                globeKeyIsRecording = true;
-                debugLogger?.debug("[Globe] Starting dictation (push hold)");
-                windowManager.sendStartDictation();
-              }
-            }, MIN_HOLD_DURATION_MS);
-          } else {
-            windowManager.sendToggleDictation();
-          }
+          macNativeController.handleDown(globeDictationKey, windowManager.getActivationMode());
         } else {
           debugLogger?.debug("[Globe] Ignored — mainWindow not live");
         }
@@ -2038,64 +2032,34 @@ async function startApp() {
       if (translationUsesGlobe) {
         windowManager.sendToggleTranslation();
       }
-      if (!voiceAgentUsesGlobe && !translationUsesGlobe && !dictationUsesGlobe) {
+      if (!voiceAgentUsesGlobe && !translationUsesGlobe && !globeDictationKey) {
         debugLogger?.debug("[Globe] Ignored — hotkey is not GLOBE", { currentHotkey });
       }
     });
 
     globeKeyManager.on("globe-up", async () => {
-      debugLogger?.debug("[Globe] globe-up received", { wasRecording: globeKeyIsRecording });
+      debugLogger?.debug("[Globe] globe-up received");
 
       // Forward to control panel for hotkey capture (Fn key released)
       if (isLiveWindow(windowManager.controlPanelWindow)) {
         windowManager.controlPanelWindow.webContents.send("globe-key-released");
       }
 
-      if (hotkeyManager.getSlotHotkeys("dictation").some(isGlobeLikeHotkey)) {
-        const activationMode = windowManager.getActivationMode();
-        if (activationMode === "push") {
-          if (globeKeyDownTime === 0 && !globeKeyIsRecording) {
-            // The press was ignored (dictation was processing); releasing it
-            // must not cancel preparation or hide the thinking pill.
-            debugLogger?.debug("[Globe] Release without a registered press — ignored");
-          } else {
-            globeKeyDownTime = 0;
-            globeLastStopTime = Date.now();
-            if (globeKeyIsRecording) {
-              globeKeyIsRecording = false;
-              debugLogger?.debug("[Globe] Stopping dictation (push release)");
-              windowManager.sendStopDictation();
-            } else {
-              windowManager.sendCancelDictationPreparation();
-              windowManager.hideDictationPanel();
-            }
-          }
-        }
+      const globeDictationKey = hotkeyManager.getSlotHotkeys("dictation").find(isGlobeLikeHotkey);
+      if (globeDictationKey && isLiveWindow(windowManager.mainWindow)) {
+        macNativeController.handleUp(globeDictationKey, windowManager.getActivationMode());
       }
 
       // Fn release also stops compound push-to-talk for Fn+F-key hotkeys
       windowManager.handleMacPushModifierUp("fn");
     });
 
-    // Another key was pressed while Fn was held — user is using Fn as a
-    // navigation modifier (Fn+Arrow → Home, Fn+Backspace → Forward Delete, etc.).
-    // Cancel any bare-Fn push-to-talk in progress instead of transcribing noise.
-    // Only the bare-Fn path uses globeKeyDownTime/globeKeyIsRecording, so compound
-    // Fn-hotkey push-to-talk and tap mode are untouched.
+    // Another key was pressed while Fn was held (e.g. Fn+Arrow → Home).
+    // Cancel any bare-Fn hold/preparation in progress instead of transcribing noise.
     globeKeyManager.on("globe-interrupted", () => {
-      if (globeKeyDownTime === 0 && !globeKeyIsRecording) {
-        return;
-      }
-      const wasRecording = globeKeyIsRecording;
-      debugLogger?.debug("[Globe] Fn+key interrupted push-to-talk", { wasRecording });
-      globeKeyDownTime = 0;
-      globeKeyIsRecording = false;
-      globeLastStopTime = Date.now();
-      if (wasRecording) {
-        windowManager.sendCancelDictation();
-      } else {
-        windowManager.sendCancelDictationPreparation();
-        windowManager.hideDictationPanel();
+      const { activeKey } = macNativeController.getState();
+      if (activeKey && isGlobeLikeHotkey(activeKey)) {
+        macNativeController.handleInterrupted(activeKey);
       }
     });
 
@@ -2105,15 +2069,17 @@ async function startApp() {
       }
     });
 
-    // Right-side single modifier handling (e.g., RightOption as hotkey)
-    let rightModDownTime = 0;
-    let rightModIsRecording = false;
-    let rightModLastStopTime = 0;
-    let rightModActiveKey = null;
+    const MOD_TO_BASE = {
+      RightCommand: "command",
+      RightOption: "option",
+      RightControl: "control",
+      RightShift: "shift",
+      LeftControl: "control",
+    };
 
-    globeKeyManager.on("right-modifier-down", async (modifier) => {
+    const handleStandaloneModifierDown = (modifier) => {
+      if (hotkeyManager.isInListeningMode && hotkeyManager.isInListeningMode()) return;
       hotkeyManager.logHotkeyEvent("macos-native", "down", modifier);
-      // Check voice agent slot for right-modifier
       if (hotkeyManager.slotHasHotkey("voiceAgent", modifier)) {
         windowManager.sendToggleVoiceAgent();
       }
@@ -2125,65 +2091,30 @@ async function startApp() {
       if (!isLiveWindow(windowManager.mainWindow)) return;
       if (windowManager.isDictationProcessing()) return;
 
-      const activationMode = windowManager.getActivationMode();
-      if (activationMode === "push") {
-        if (rightModActiveKey && rightModActiveKey !== modifier) return;
-        const now = Date.now();
-        if (now - rightModLastStopTime < POST_STOP_COOLDOWN_MS) return;
-        const targetPidPromise = textEditMonitor?.captureTargetPid?.();
-        windowManager.showDictationPanel({ reposition: true, targetPidPromise });
-        windowManager.sendPrepareDictation();
-        const pressTime = now;
-        rightModActiveKey = modifier;
-        rightModDownTime = pressTime;
-        rightModIsRecording = false;
-        setTimeout(() => {
-          if (rightModDownTime === pressTime && !rightModIsRecording) {
-            rightModIsRecording = true;
-            windowManager.sendStartDictation();
-          }
-        }, MIN_HOLD_DURATION_MS);
-      } else {
-        windowManager.sendToggleDictation();
-      }
-    });
+      macNativeController.handleDown(modifier, windowManager.getActivationMode());
+    };
 
-    globeKeyManager.on("right-modifier-up", async (modifier) => {
+    const handleStandaloneModifierUp = (modifier) => {
       hotkeyManager.logHotkeyEvent("macos-native", "up", modifier);
-      if (hotkeyManager.slotHasHotkey("dictation", modifier)) {
-        if (!isLiveWindow(windowManager.mainWindow)) return;
-
-        const activationMode = windowManager.getActivationMode();
-        if (activationMode === "push" && (!rightModActiveKey || rightModActiveKey === modifier)) {
-          if (rightModDownTime === 0 && !rightModIsRecording) {
-            // The press was ignored (dictation was processing); releasing it
-            // must not cancel preparation or hide the thinking pill.
-            debugLogger?.debug("[RightMod] Release without a registered press — ignored");
-          } else {
-            rightModActiveKey = null;
-            rightModDownTime = 0;
-            rightModLastStopTime = Date.now();
-            if (rightModIsRecording) {
-              rightModIsRecording = false;
-              windowManager.sendStopDictation();
-            } else {
-              windowManager.sendCancelDictationPreparation();
-              windowManager.hideDictationPanel();
-            }
-          }
-        }
+      if (
+        hotkeyManager.slotHasHotkey("dictation", modifier) &&
+        isLiveWindow(windowManager.mainWindow)
+      ) {
+        macNativeController.handleUp(modifier, windowManager.getActivationMode());
       }
 
-      const rightModToBase = {
-        RightCommand: "command",
-        RightOption: "option",
-        RightControl: "control",
-        RightShift: "shift",
-      };
-      const baseMod = rightModToBase[modifier];
+      const baseMod = MOD_TO_BASE[modifier];
       if (baseMod && windowManager?.handleMacPushModifierUp) {
         windowManager.handleMacPushModifierUp(baseMod);
       }
+    };
+
+    globeKeyManager.on("right-modifier-down", handleStandaloneModifierDown);
+    globeKeyManager.on("right-modifier-up", handleStandaloneModifierUp);
+    globeKeyManager.on("left-modifier-down", handleStandaloneModifierDown);
+    globeKeyManager.on("left-modifier-up", handleStandaloneModifierUp);
+    globeKeyManager.on("modifier-interrupted", (modifier) => {
+      macNativeController.handleInterrupted(modifier);
     });
 
     const MAC_NATIVE_HOTKEY_SLOTS = ["dictation", "voiceAgent", "translation"];
@@ -2192,12 +2123,6 @@ async function startApp() {
         hotkeyManager.getMacNativeListenerConfig(MAC_NATIVE_HOTKEY_SLOTS)
       );
     };
-
-    // Mouse Button 4/5 handling (e.g., Logitech MX Master side buttons)
-    let mouseButtonDownTime = 0;
-    let mouseButtonIsRecording = false;
-    let mouseButtonLastStopTime = 0;
-    let mouseButtonActiveButton = null;
 
     globeKeyManager.on("mouse-button-down", async (button) => {
       if (hotkeyManager.isInListeningMode && hotkeyManager.isInListeningMode()) return;
@@ -2215,28 +2140,7 @@ async function startApp() {
       if (!isLiveWindow(windowManager.mainWindow)) return;
       if (windowManager.isDictationProcessing()) return;
 
-      const activationMode = windowManager.getActivationMode();
-
-      if (activationMode === "push") {
-        if (mouseButtonActiveButton && mouseButtonActiveButton !== button) return;
-        const now = Date.now();
-        if (now - mouseButtonLastStopTime < POST_STOP_COOLDOWN_MS) return;
-        const targetPidPromise = textEditMonitor?.captureTargetPid?.();
-        windowManager.showDictationPanel({ reposition: true, targetPidPromise });
-        windowManager.sendPrepareDictation();
-        const pressTime = now;
-        mouseButtonActiveButton = button;
-        mouseButtonDownTime = pressTime;
-        mouseButtonIsRecording = false;
-        setTimeout(() => {
-          if (mouseButtonDownTime === pressTime && !mouseButtonIsRecording) {
-            mouseButtonIsRecording = true;
-            windowManager.sendStartDictation();
-          }
-        }, MIN_HOLD_DURATION_MS);
-      } else {
-        windowManager.sendToggleDictation();
-      }
+      macNativeController.handleDown(button, windowManager.getActivationMode());
     });
 
     globeKeyManager.on("mouse-button-up", async (button) => {
@@ -2247,28 +2151,7 @@ async function startApp() {
       if (!hotkeyManager.slotHasHotkey("dictation", button)) return;
       if (!isLiveWindow(windowManager.mainWindow)) return;
 
-      const activationMode = windowManager.getActivationMode();
-      if (
-        activationMode === "push" &&
-        (!mouseButtonActiveButton || mouseButtonActiveButton === button)
-      ) {
-        if (mouseButtonDownTime === 0 && !mouseButtonIsRecording) {
-          // The press was ignored (dictation was processing); releasing it
-          // must not cancel preparation or hide the thinking pill.
-          debugLogger?.debug("[MouseButton] Release without a registered press — ignored");
-        } else {
-          mouseButtonActiveButton = null;
-          mouseButtonDownTime = 0;
-          mouseButtonLastStopTime = Date.now();
-          if (mouseButtonIsRecording) {
-            mouseButtonIsRecording = false;
-            windowManager.sendStopDictation();
-          } else {
-            windowManager.sendCancelDictationPreparation();
-            windowManager.hideDictationPanel();
-          }
-        }
-      }
+      macNativeController.handleUp(button, windowManager.getActivationMode());
     });
 
     // If accessibility is missing, notify the normal control panel after the
@@ -2301,6 +2184,7 @@ async function startApp() {
 
     ipcMain.on("hotkey-listening-mode-changed", (_event, enabled) => {
       if (enabled) {
+        macNativeController.reset();
         startMacAccessibilityFeatures();
         // Let mouse buttons through so they can be captured, but keep macOS's
         // Globe action down so choosing Globe cannot flash the emoji viewer.
@@ -2322,15 +2206,7 @@ async function startApp() {
 
     // Reset native key state when hotkey changes
     ipcMain.on("hotkey-changed", (_event, _newHotkey) => {
-      globeKeyDownTime = 0;
-      globeKeyIsRecording = false;
-      globeLastStopTime = 0;
-      rightModDownTime = 0;
-      rightModIsRecording = false;
-      rightModLastStopTime = 0;
-      mouseButtonDownTime = 0;
-      mouseButtonIsRecording = false;
-      mouseButtonLastStopTime = 0;
+      macNativeController.reset();
       syncMacNativeHotkeyConfiguration();
     });
   }

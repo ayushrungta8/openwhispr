@@ -32,3 +32,29 @@ test("an unsupported Hold option stays explained while Tap remains usable", () =
   assert.match(buttons[1], /title="Choose a hotkey with a non-modifier key\."/);
   assert.match(buttons[1], /aria-label="common\.hold: Choose a hotkey with a non-modifier key\."/);
 });
+
+test("macOS selector exposes Hybrid mode alongside Tap and Hold and explains unsupported keys", () => {
+  const enabledMarkup = renderToStaticMarkup(
+    React.createElement(ActivationModeSelector, {
+      value: "hybrid",
+      onChange: () => undefined,
+      showHybrid: true,
+    })
+  );
+  const enabledButtons = enabledMarkup.match(/<button[^>]*>/g);
+  assert.equal(enabledButtons.length, 3);
+  assert.match(enabledButtons[2], /aria-pressed="true"/);
+
+  const disabledMarkup = renderToStaticMarkup(
+    React.createElement(ActivationModeSelector, {
+      value: "tap",
+      onChange: () => undefined,
+      showHybrid: true,
+      hybridDisabledReason: "Hybrid mode requires a standalone macOS key.",
+    })
+  );
+  const disabledButtons = disabledMarkup.match(/<button[^>]*>/g);
+  assert.equal(disabledButtons.length, 3);
+  assert.match(disabledButtons[2], /disabled/);
+  assert.match(disabledButtons[2], /title="Hybrid mode requires a standalone macOS key\."/);
+});

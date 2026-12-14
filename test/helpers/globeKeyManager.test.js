@@ -351,3 +351,29 @@ test("the listener is not started off macOS", () => {
 
   assert.equal(spawnCalls.length, 0);
 });
+
+test("stdout emits left-modifier and modifier-interrupted events alongside right-modifier events", () => {
+  const { GlobeKeyManager, spawnCalls } = loadManager();
+  const manager = new GlobeKeyManager({ preferenceStatePath: "/tmp/state.json" });
+  const events = [];
+  manager.on("left-modifier-down", (mod) => events.push(["left-down", mod]));
+  manager.on("left-modifier-up", (mod) => events.push(["left-up", mod]));
+  manager.on("right-modifier-down", (mod) => events.push(["right-down", mod]));
+  manager.on("right-modifier-up", (mod) => events.push(["right-up", mod]));
+  manager.on("modifier-interrupted", (mod) => events.push(["interrupted", mod]));
+
+  manager.start();
+  spawnCalls[0].child.stdout.emit(
+    "data",
+    "LEFT_MOD_DOWN:LeftControl\nMODIFIER_INTERRUPTED:LeftControl\nLEFT_MOD_UP:LeftControl\nRIGHT_MOD_DOWN:RightOption\nRIGHT_MOD_UP:RightOption\n"
+  );
+  manager.stop();
+
+  assert.deepEqual(events, [
+    ["left-down", "LeftControl"],
+    ["interrupted", "LeftControl"],
+    ["left-up", "LeftControl"],
+    ["right-down", "RightOption"],
+    ["right-up", "RightOption"],
+  ]);
+});

@@ -140,7 +140,10 @@
       "updateFailedCheckFormat": "无法将快捷键更新为 \"{{hotkey}}\"，请检查格式是否有效。",
       "trySuggestions": "建议尝试：{{suggestions}}",
       "slotConflict": "此快捷键已用于{{slot}}。",
-      "cosmicConfigReadOnly": "OpenWhispr 无法将快捷键保存到 COSMIC 配置中。请检查 ~/.config/cosmic 是否可写。"
+      "cosmicConfigReadOnly": "OpenWhispr 无法将快捷键保存到 COSMIC 配置中。请检查 ~/.config/cosmic 是否可写。",
+      "leftControlOnlyMac": "单独使用左 Control 键目前仅支持 macOS。",
+      "hybridOnlyMac": "混合模式（按住 + 双击）目前仅支持 macOS。",
+      "hybridNeedsStandaloneKey": "混合模式需要独立的 macOS 按键（例如左 Control、右 Option 或 Globe/Fn）。请为“{{hotkey}}”使用点按或按住模式。"
     }
   },
   "systemSettings": {
@@ -248,7 +251,8 @@
     "deviceLocalOnly": "此设备仅使用本地处理。云端功能不可用，已登录过的账户也不例外。",
     "deviceSignInRequired": "你的组织要求在此设备上登录。",
     "devicePolicyInvalid": "无法读取设备策略，或策略无效。请联系管理员。策略修正前，无法使用 OpenWhispr。",
-    "deviceWorkspaceUnavailable": "此设备要求本地处理，但已保存账户的工作区策略不可用。请退出登录以不使用该账户继续，或联系管理员。"
+    "deviceWorkspaceUnavailable": "此设备要求本地处理，但已保存账户的工作区策略不可用。请退出登录以不使用该账户继续，或联系管理员。",
+    "hybrid": "混合"
   },
   "onboarding": {
     "rehaul": {
@@ -631,7 +635,9 @@
       "test": "测试",
       "hotkeyToStartStop": "{{hotkey}} 开始/停止",
       "holdHotkey": "按住 {{hotkey}}",
-      "textareaPlaceholder": "点击此处，然后使用快捷键进行听写..."
+      "textareaPlaceholder": "点击此处，然后使用快捷键进行听写...",
+      "hybridDescription": "按住说话，或双击免提连续听写",
+      "hybridHotkey": "按住 {{hotkey}} 或双击"
     },
     "connectivity": {
       "title": "无法从该网络连接到 OpenWhispr Cloud",
@@ -2116,7 +2122,8 @@
         "hyprlandUnbindDescription": "在 Hyprland 上，OpenWhispr 会占用所选快捷键。OpenWhispr 注册快捷键时，任何使用相同组合键的现有 Hyprland 绑定都会被解除。",
         "waylandXWaylandOnlyTitle": "Wayland 应用需要配置合成器快捷键或授予输入权限",
         "waylandXWaylandOnlyDescription": "在此 Wayland 桌面上，OpenWhispr 仅在 XWayland 窗口聚焦时才能捕获快捷键。请在合成器配置中绑定以下命令以便在任意应用中听写：",
-        "waylandInputGroupOption": "或者授予键盘输入设备访问权限，让 OpenWhispr 的轻按和按住快捷键直接生效（执行后需注销并重新登录）："
+        "waylandInputGroupOption": "或者授予键盘输入设备访问权限，让 OpenWhispr 的轻按和按住快捷键直接生效（执行后需注销并重新登录）：",
+        "hybridHint": "说话时按住，或双击锁定免提连续听写（再次按下停止）。"
       },
       "meetingHotkey": {
         "title": "会议模式快捷键",

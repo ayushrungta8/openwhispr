@@ -140,7 +140,10 @@
       "updateFailedCheckFormat": "無法將快速鍵更新為「{{hotkey}}」。請檢查格式是否有效。",
       "trySuggestions": "試試看：{{suggestions}}",
       "slotConflict": "此快捷鍵已用於{{slot}}。",
-      "cosmicConfigReadOnly": "OpenWhispr 無法將快捷鍵儲存至 COSMIC 設定檔。請確認 ~/.config/cosmic 具有寫入權限。"
+      "cosmicConfigReadOnly": "OpenWhispr 無法將快捷鍵儲存至 COSMIC 設定檔。請確認 ~/.config/cosmic 具有寫入權限。",
+      "leftControlOnlyMac": "單獨使用左 Control 鍵目前僅支援 macOS。",
+      "hybridOnlyMac": "混合模式（按住 + 連按兩下）目前僅支援 macOS。",
+      "hybridNeedsStandaloneKey": "混合模式需要獨立的 macOS 按鍵（例如左 Control、右 Option 或 Globe/Fn）。請為「{{hotkey}}」使用點按或按住模式。"
     }
   },
   "systemSettings": {
@@ -248,7 +251,8 @@
     "deviceLocalOnly": "此裝置僅使用本機處理。雲端功能無法使用，先前登入過的帳戶亦然。",
     "deviceSignInRequired": "你的組織要求在此裝置上登入。",
     "devicePolicyInvalid": "無法讀取裝置原則，或原則無效。請聯絡管理員。原則修正前，無法使用 OpenWhispr。",
-    "deviceWorkspaceUnavailable": "此裝置要求本機處理，但已儲存帳戶的工作區原則無法使用。請登出以不使用該帳戶繼續，或聯絡管理員。"
+    "deviceWorkspaceUnavailable": "此裝置要求本機處理，但已儲存帳戶的工作區原則無法使用。請登出以不使用該帳戶繼續，或聯絡管理員。",
+    "hybrid": "混合"
   },
   "onboarding": {
     "rehaul": {
@@ -631,7 +635,9 @@
       "test": "測試",
       "hotkeyToStartStop": "{{hotkey}} 開始/停止",
       "holdHotkey": "按住 {{hotkey}}",
-      "textareaPlaceholder": "點擊這裡，然後使用快捷鍵開始語音輸入..."
+      "textareaPlaceholder": "點擊這裡，然後使用快捷鍵開始語音輸入...",
+      "hybridDescription": "按住說話，或連按兩下免持連續聽寫",
+      "hybridHotkey": "按住 {{hotkey}} 或連按兩下"
     },
     "connectivity": {
       "title": "無法從此網路連線到 OpenWhispr Cloud",
@@ -2116,7 +2122,8 @@
         "hyprlandUnbindDescription": "在 Hyprland 上，OpenWhispr 會佔用所選快捷鍵。當 OpenWhispr 註冊該快捷鍵時，任何使用相同按鍵組合的既有 Hyprland 綁定都會被解除。",
         "waylandXWaylandOnlyTitle": "Wayland 應用程式需要設定合成器快捷鍵或授予輸入權限",
         "waylandXWaylandOnlyDescription": "在此 Wayland 桌面上，OpenWhispr 僅在 XWayland 視窗聚焦時才能偵測快捷鍵。請在合成器設定中綁定以下指令以在任何應用程式中聽寫：",
-        "waylandInputGroupOption": "或者授予鍵盤輸入裝置存取權限，讓 OpenWhispr 的輕按與按住快捷鍵直接生效（執行後請登出並重新登入）："
+        "waylandInputGroupOption": "或者授予鍵盤輸入裝置存取權限，讓 OpenWhispr 的輕按與按住快捷鍵直接生效（執行後請登出並重新登入）：",
+        "hybridHint": "說話時按住，或連按兩下鎖定免持連續聽寫（再按一下停止）。"
       },
       "meetingHotkey": {
         "title": "會議模式快捷鍵",

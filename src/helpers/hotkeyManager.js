@@ -52,8 +52,18 @@ const COSMIC_FAILURE_REASONS = {
 const RIGHT_SIDE_MODIFIER_PATTERN =
   /^Right(Control|Ctrl|Alt|Option|Shift|Command|Cmd|Super|Meta|Win)$/i;
 
+const LEFT_CONTROL_PATTERN = /^(Left(Control|Ctrl)|(Control|Ctrl)Left)$/i;
+
 function isRightSideModifier(hotkey) {
   return RIGHT_SIDE_MODIFIER_PATTERN.test(hotkey);
+}
+
+function isLeftControlHotkey(hotkey) {
+  return LEFT_CONTROL_PATTERN.test(hotkey || "");
+}
+
+function normalizeActivationMode(mode) {
+  return mode === "push" || mode === "hybrid" ? mode : "tap";
 }
 
 // Modifier-only combos (e.g. "Control+Super") bypass globalShortcut on Windows
@@ -87,14 +97,24 @@ function isMouseButtonHotkey(hotkey) {
 }
 
 // macOS only reports a release for keys the native listener watches (Globe,
-// right-side modifiers, mouse buttons) and for modifier chords. A lone regular
-// key goes through globalShortcut, which autorepeats and never reports release.
+// right-side modifiers, LeftControl, mouse buttons) and for modifier chords. A
+// lone regular key goes through globalShortcut, which autorepeats and never reports release.
 function lacksMacReleaseSignal(hotkey) {
   return (
     !hotkey.includes("+") &&
     !isGlobeLikeHotkey(hotkey) &&
     !isMouseButtonHotkey(hotkey) &&
-    !isRightSideModifier(hotkey)
+    !isRightSideModifier(hotkey) &&
+    !isLeftControlHotkey(hotkey)
+  );
+}
+
+function isMacHybridCapableHotkey(hotkey) {
+  return (
+    isGlobeLikeHotkey(hotkey) ||
+    isRightSideModifier(hotkey) ||
+    isLeftControlHotkey(hotkey) ||
+    isMouseButtonHotkey(hotkey)
   );
 }
 
@@ -103,7 +123,11 @@ function normalizeToAccelerator(hotkey) {
     .replace(/\bRight(Command|Cmd)\b/g, "Command")
     .replace(/\bRight(Control|Ctrl)\b/g, "Control")
     .replace(/\bRight(Alt|Option)\b/g, "Alt")
-    .replace(/\bRightShift\b/g, "Shift");
+    .replace(/\bRightShift\b/g, "Shift")
+    .replace(/\bLeft(Command|Cmd)\b/g, "Command")
+    .replace(/\bLeft(Control|Ctrl)\b/g, "Control")
+    .replace(/\bLeft(Alt|Option)\b/g, "Alt")
+    .replace(/\bLeftShift\b/g, "Shift");
 }
 
 function isUnsupportedFnCombination(hotkey) {
@@ -552,9 +576,10 @@ class HotkeyManager extends EventEmitter {
       if ((slot.hotkeys ?? []).includes(key)) slots.push(slotName);
     }
     if (slots.length === 0) return;
-    // Only dictation can hold; every other slot toggles.
-    const activationMode =
-      slots.includes("dictation") && this.activationMode === "push" ? "push" : "tap";
+    // Only dictation can hold or hybrid-activate; every other slot toggles.
+    const activationMode = slots.includes("dictation")
+      ? normalizeActivationMode(this.activationMode)
+      : "tap";
     debugLogger.debug("Hotkey event", { source, action, key, slots, activationMode }, "hotkey");
   }
 
@@ -738,6 +763,44 @@ class HotkeyManager extends EventEmitter {
     return !this._getHotkeyHoldFailure(hotkey);
   }
 
+  _getHotkeyHybridFailure(hotkey) {
+    if (process.platform !== "darwin") {
+      return {
+        hotkey,
+        error: i18nMain.t("hotkey.errors.hybridOnlyMac", {
+          defaultValue: "Hybrid mode (Hold + Double-Tap) is currently supported on macOS only.",
+        }),
+      };
+    }
+    if (hotkey && !isMacHybridCapableHotkey(hotkey)) {
+      return {
+        hotkey,
+        error: i18nMain.t("hotkey.errors.hybridNeedsStandaloneKey", {
+          hotkey,
+          defaultValue:
+            'Hybrid mode requires a standalone macOS key (such as Left Control, Right Option, or Globe/Fn). Use Tap or Hold for "{{hotkey}}".',
+        }),
+      };
+    }
+    return null;
+  }
+
+  getHybridFailure(hotkeys = this.getSlotHotkeys("dictation")) {
+    const keys = parseHotkeyList(hotkeys);
+    if (!keys.length) {
+      return this._getHotkeyHybridFailure(this.currentHotkey);
+    }
+    for (const key of keys) {
+      const failure = this._getHotkeyHybridFailure(key);
+      if (failure) return failure;
+    }
+    return null;
+  }
+
+  supportsHybridMode(hotkey = this.currentHotkey) {
+    return !this.getHybridFailure(hotkey);
+  }
+
   getPushToTalkUnavailableReason(hotkey = this.currentHotkey) {
     return this._getHotkeyHoldFailure(hotkey)?.error ?? i18nMain.t("windows.pttUnavailable");
   }
@@ -769,8 +832,8 @@ class HotkeyManager extends EventEmitter {
   }
 
   async setActivationMode(mode) {
-    const nextMode = mode === "push" ? "push" : "tap";
-    const previousMode = this.activationMode === "push" ? "push" : "tap";
+    const nextMode = normalizeActivationMode(mode);
+    const previousMode = normalizeActivationMode(this.activationMode);
     if (this.activationMode === nextMode) return true;
 
     const hotkey = this.currentHotkey;
@@ -778,6 +841,11 @@ class HotkeyManager extends EventEmitter {
     const holdFailure = nextMode === "push" && this.getHoldFailure();
     if (holdFailure) {
       if (holdFailure.hotkey) this.notifyHotkeyFailure(holdFailure.hotkey, holdFailure);
+      return false;
+    }
+    const hybridFailure = nextMode === "hybrid" && this.getHybridFailure();
+    if (hybridFailure) {
+      if (hybridFailure.hotkey) this.notifyHotkeyFailure(hybridFailure.hotkey, hybridFailure);
       return false;
     }
 
@@ -938,6 +1006,22 @@ class HotkeyManager extends EventEmitter {
         if (unavailable) return unavailable;
         debugLogger.log(
           `[HotkeyManager] Right-side modifier "${hotkey}" set - using native listener`
+        );
+        return { success: true, hotkey, accelerator: null };
+      }
+
+      if (isLeftControlHotkey(hotkey)) {
+        if (process.platform !== "darwin") {
+          return {
+            success: false,
+            hotkey,
+            error: i18nMain.t("hotkey.errors.leftControlOnlyMac", {
+              defaultValue: "Left Control on its own is currently supported on macOS only.",
+            }),
+          };
+        }
+        debugLogger.log(
+          `[HotkeyManager] Left Control "${hotkey}" set - using macOS native listener`
         );
         return { success: true, hotkey, accelerator: null };
       }
@@ -1115,6 +1199,7 @@ class HotkeyManager extends EventEmitter {
       isGlobeLikeHotkey(hotkey) ||
       isMouseButtonHotkey(hotkey) ||
       isRightSideModifier(hotkey) ||
+      isLeftControlHotkey(hotkey) ||
       isModifierOnlyHotkey(hotkey)
         ? null
         : normalizeToAccelerator(hotkey);
@@ -1905,6 +1990,8 @@ class HotkeyManager extends EventEmitter {
 
       const holdFailure = this.activationMode === "push" && this.getHoldFailure(hotkeys);
       if (holdFailure) return { success: false, message: holdFailure.error };
+      const hybridFailure = this.activationMode === "hybrid" && this.getHybridFailure(hotkeys);
+      if (hybridFailure) return { success: false, message: hybridFailure.error };
 
       if (this.isUsingNativeShortcut() && isRightSideModifier(primary)) {
         return {
@@ -2181,4 +2268,6 @@ module.exports = HotkeyManager;
 module.exports.isGlobeLikeHotkey = isGlobeLikeHotkey;
 module.exports.isModifierOnlyHotkey = isModifierOnlyHotkey;
 module.exports.isRightSideModifier = isRightSideModifier;
+module.exports.isLeftControlHotkey = isLeftControlHotkey;
+module.exports.isMacHybridCapableHotkey = isMacHybridCapableHotkey;
 module.exports.isMouseButtonHotkey = isMouseButtonHotkey;

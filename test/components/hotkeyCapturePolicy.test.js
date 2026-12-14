@@ -3,11 +3,13 @@ const test = require("node:test");
 
 const load = () => import("../../src/components/ui/hotkeyCapturePolicy.ts");
 
-test("right-side modifiers are captured on a quick release", async () => {
+test("right-side modifiers and LeftControl are captured on a quick release", async () => {
   const { shouldAcceptModifierOnlyCapture } = await load();
 
   assert.equal(shouldAcceptModifierOnlyCapture("RightOption", 0), true);
   assert.equal(shouldAcceptModifierOnlyCapture("RightControl", 50), true);
+  assert.equal(shouldAcceptModifierOnlyCapture("LeftControl", 0), true);
+  assert.equal(shouldAcceptModifierOnlyCapture("LeftControl", 50), true);
 });
 
 test("other modifier-only shortcuts retain the hold threshold", async () => {

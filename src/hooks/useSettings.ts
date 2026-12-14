@@ -79,7 +79,7 @@ export interface HotkeySettings {
   meetingKey: string;
   voiceAgentKey: string;
   meetingHotkeyLayoutMode: "side-panel" | "full-width";
-  activationMode: "tap" | "push";
+  activationMode: "tap" | "push" | "hybrid";
 }
 
 export interface OnboardingSettings {

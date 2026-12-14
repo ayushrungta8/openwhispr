@@ -678,12 +678,14 @@ export function validateHotkey(
 
   if (!hasBaseKey && modifierCount === 1) {
     const singleMod = parts[0];
-    if (!isRightSideModifier(singleMod)) {
+    const normalizedSingle = normalizeModifier(singleMod, platform);
+    const isAllowedLeftControl = platform === "darwin" && normalizedSingle === "LeftControl";
+    if (!isRightSideModifier(singleMod) && !isAllowedLeftControl) {
       return {
         valid: false,
         error:
           platform === "darwin"
-            ? "Single modifier hotkeys must use the right-side key (e.g., RightOption). Or add a regular key (e.g., Control+Space)."
+            ? "Single modifier hotkeys must use Left Control or a right-side key (e.g., RightOption). Or add a regular key (e.g., Control+Space)."
             : "Single modifier hotkeys must use the right-side key (e.g., RightOption). Or use two modifiers (e.g., Control+Alt).",
         errorCode: "LEFT_MODIFIER_ONLY",
       };

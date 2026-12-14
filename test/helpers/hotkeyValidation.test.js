@@ -222,9 +222,22 @@ test("left-side modifier tokens normalize to canonical Left modifier forms and p
   assert.equal(validateHotkey("ControlLeft+K", "darwin").valid, true);
   assert.equal(validateHotkey("ShiftLeft+Space", "win32").valid, true);
 
-  const singleLeft = validateHotkey("ControlLeft", "darwin");
-  assert.equal(singleLeft.valid, false);
-  assert.equal(singleLeft.errorCode, "LEFT_MODIFIER_ONLY");
+  // LeftControl is supported on macOS as a standalone dictation key.
+  assert.equal(validateHotkey("ControlLeft", "darwin").valid, true);
+  assert.equal(validateHotkey("LeftControl", "darwin").valid, true);
+
+  // Other left-side modifiers on macOS, and LeftControl off macOS, remain rejected.
+  for (const [hotkey, platform] of [
+    ["OptionLeft", "darwin"],
+    ["LeftShift", "darwin"],
+    ["LeftCommand", "darwin"],
+    ["ControlLeft", "win32"],
+    ["LeftControl", "linux"],
+  ]) {
+    const res = validateHotkey(hotkey, platform);
+    assert.equal(res.valid, false, `${hotkey} on ${platform}`);
+    assert.equal(res.errorCode, "LEFT_MODIFIER_ONLY", `${hotkey} on ${platform}`);
+  }
 });
 
 test("mixing left and right versions of the same modifier is rejected across prefix and suffix formats", async () => {

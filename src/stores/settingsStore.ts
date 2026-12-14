@@ -1582,7 +1582,7 @@ export interface SettingsState
   setOnboardingUseCases: (useCases: string[]) => void;
   setOnboardingUseCaseNote: (note: string) => void;
   setSpokenLanguages: (languages: string[]) => void;
-  setActivationMode: (mode: "tap" | "push") => void;
+  setActivationMode: (mode: "tap" | "push" | "hybrid") => void;
 
   setPreferBuiltInMic: (value: boolean) => void;
   setMicrophoneSelectionMode: (mode: MicrophoneSelectionMode) => void;
@@ -2051,8 +2051,10 @@ export const useSettingsStore = create<SettingsState>()((set, get) => ({
   meetingHotkeyLayoutMode: (readString("meetingHotkeyLayoutMode", "full-width") === "side-panel"
     ? "side-panel"
     : "full-width") as "side-panel" | "full-width",
-  activationMode: (readString("activationMode", "tap") === "push" ? "push" : "tap") as
-    "tap" | "push",
+  activationMode: (() => {
+    const mode = readString("activationMode", "tap");
+    return (mode === "push" || mode === "hybrid" ? mode : "tap") as "tap" | "push" | "hybrid";
+  })(),
 
   microphoneSelectionMode: (() => {
     const mode = readString("microphoneSelectionMode", "system");
@@ -2823,7 +2825,7 @@ export const useSettingsStore = create<SettingsState>()((set, get) => ({
     set({ spokenLanguages: languages });
   },
 
-  setActivationMode: (mode: "tap" | "push") => {
+  setActivationMode: (mode: "tap" | "push" | "hybrid") => {
     if (isBrowser) localStorage.setItem("activationMode", mode);
     set({ activationMode: mode });
     if (isBrowser) {

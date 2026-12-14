@@ -49,9 +49,48 @@ test("macOS can hold only keys it can see released", async () => {
     assert.equal(manager.supportsPushToTalk("F8"), false);
     assert.equal(manager.supportsPushToTalk("PageDown"), false);
     assert.equal(manager.supportsPushToTalk("GLOBE"), true);
+    assert.equal(manager.supportsPushToTalk("LeftControl"), true);
     assert.equal(manager.supportsPushToTalk("RightOption"), true);
     assert.equal(manager.supportsPushToTalk("Control+R"), true);
     assert.equal(manager.supportsPushToTalk("MouseButton4"), true);
+
+    assert.equal(manager.supportsHybridMode("LeftControl"), true);
+    assert.equal(manager.supportsHybridMode("RightOption"), true);
+    assert.equal(manager.supportsHybridMode("GLOBE"), true);
+    assert.equal(manager.supportsHybridMode("MouseButton4"), true);
+    assert.equal(manager.supportsHybridMode("Control+R"), false);
+    assert.equal(manager.supportsHybridMode("F8"), false);
+  });
+});
+
+test("LeftControl registers through macOS native listener without globalShortcut and supports hybrid mode", async () => {
+  await withPlatform("darwin", async () => {
+    const { globalShortcut } = require("electron");
+    const origRegister = globalShortcut.register;
+    let globalRegisterCalls = 0;
+    globalShortcut.register = () => {
+      globalRegisterCalls += 1;
+      return true;
+    };
+    try {
+      const manager = new HotkeyManager();
+      const result = await manager.registerSlot("dictation", "LeftControl", () => undefined);
+      assert.equal(result.success, true);
+      assert.equal(globalRegisterCalls, 0);
+      assert.deepEqual(manager.getSlotHotkeys("dictation"), ["LeftControl"]);
+      assert.equal(await manager.setActivationMode("hybrid"), true);
+      assert.equal(manager.activationMode, "hybrid");
+    } finally {
+      globalShortcut.register = origRegister;
+    }
+  });
+
+  await withPlatform("linux", async () => {
+    const manager = new HotkeyManager();
+    const result = await manager.registerSlot("dictation", "LeftControl", () => undefined);
+    assert.equal(result.success, false);
+    assert.equal(manager.supportsHybridMode("RightControl"), false);
+    assert.equal(await manager.setActivationMode("hybrid"), false);
   });
 });
 

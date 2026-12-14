@@ -140,7 +140,10 @@
       "updateFailedCheckFormat": "Failed to update hotkey to \"{{hotkey}}\". Check the format is valid.",
       "trySuggestions": "Try: {{suggestions}}",
       "slotConflict": "This hotkey is already used for {{slot}}.",
-      "cosmicConfigReadOnly": "OpenWhispr couldn't save your shortcut to COSMIC's shortcut config. Check that ~/.config/cosmic is writable."
+      "cosmicConfigReadOnly": "OpenWhispr couldn't save your shortcut to COSMIC's shortcut config. Check that ~/.config/cosmic is writable.",
+      "leftControlOnlyMac": "Left Control on its own is currently supported on macOS only.",
+      "hybridOnlyMac": "Hybrid mode (Hold + Double-Tap) is currently supported on macOS only.",
+      "hybridNeedsStandaloneKey": "Hybrid mode requires a standalone macOS key (such as Left Control, Right Option, or Globe/Fn). Use Tap or Hold for \"{{hotkey}}\"."
     }
   },
   "systemSettings": {
@@ -248,7 +251,8 @@
     "deviceLocalOnly": "This device uses local processing only. Cloud features are unavailable, including for previously signed-in accounts.",
     "deviceSignInRequired": "Your organization requires sign-in on this device.",
     "devicePolicyInvalid": "The device policy could not be read or is invalid. Contact your administrator. OpenWhispr can't be used until the policy is corrected.",
-    "deviceWorkspaceUnavailable": "This device requires local processing, but the saved account's workspace policy is unavailable. Log out to continue without that account, or contact your administrator."
+    "deviceWorkspaceUnavailable": "This device requires local processing, but the saved account's workspace policy is unavailable. Log out to continue without that account, or contact your administrator.",
+    "hybrid": "Hybrid"
   },
   "onboarding": {
     "rehaul": {
@@ -631,7 +635,9 @@
       "test": "Test",
       "hotkeyToStartStop": "{{hotkey}} to start/stop",
       "holdHotkey": "Hold {{hotkey}}",
-      "textareaPlaceholder": "Click here and use your hotkey to dictate..."
+      "textareaPlaceholder": "Click here and use your hotkey to dictate...",
+      "hybridDescription": "Hold to talk, or double-tap for hands-free",
+      "hybridHotkey": "Hold {{hotkey}} or double-tap"
     },
     "connectivity": {
       "title": "We can't reach OpenWhispr Cloud from this network",
@@ -2888,7 +2894,8 @@
         "hyprlandUnbindDescription": "On Hyprland, OpenWhispr claims the selected shortcut. Any existing Hyprland bind that uses the same key combination will be unbound when OpenWhispr registers its shortcut.",
         "waylandXWaylandOnlyTitle": "Wayland apps need a compositor shortcut or input access",
         "waylandXWaylandOnlyDescription": "On this Wayland desktop, OpenWhispr only hears shortcuts while an XWayland window has focus. Bind this command in your compositor config to dictate anywhere:",
-        "waylandInputGroupOption": "Or grant keyboard input access so OpenWhispr's own Tap and Hold shortcuts work directly (log out and back in after):"
+        "waylandInputGroupOption": "Or grant keyboard input access so OpenWhispr's own Tap and Hold shortcuts work directly (log out and back in after):",
+        "hybridHint": "Hold while speaking, or double-tap to lock hands-free listening (press again to stop)."
       },
       "meetingHotkey": {
         "title": "Meeting Mode Hotkey",

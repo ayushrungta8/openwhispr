@@ -140,7 +140,10 @@
       "updateFailedCheckFormat": "No se pudo actualizar el atajo a \"{{hotkey}}\". Comprueba que el formato sea válido.",
       "trySuggestions": "Prueba: {{suggestions}}",
       "slotConflict": "Este atajo ya está asignado a {{slot}}.",
-      "cosmicConfigReadOnly": "OpenWhispr no pudo guardar tu atajo en la configuración de COSMIC. Comprueba que ~/.config/cosmic tenga permisos de escritura."
+      "cosmicConfigReadOnly": "OpenWhispr no pudo guardar tu atajo en la configuración de COSMIC. Comprueba que ~/.config/cosmic tenga permisos de escritura.",
+      "leftControlOnlyMac": "Control izquierdo por sí solo actualmente solo es compatible con macOS.",
+      "hybridOnlyMac": "El modo híbrido (Mantener + Doble toque) actualmente solo es compatible con macOS.",
+      "hybridNeedsStandaloneKey": "El modo híbrido requiere una tecla independiente de macOS (como Control izquierdo, Option derecho o Globe/Fn). Usa Toque o Mantener para \"{{hotkey}}\"."
     }
   },
   "systemSettings": {
@@ -248,7 +251,8 @@
     "deviceLocalOnly": "Este dispositivo solo usa procesamiento local. Las funciones en la nube no están disponibles, tampoco para cuentas que ya habían iniciado sesión.",
     "deviceSignInRequired": "Tu organización exige iniciar sesión en este dispositivo.",
     "devicePolicyInvalid": "No se pudo leer la política del dispositivo o no es válida. Contacta con tu administrador. OpenWhispr no se puede usar hasta que se corrija la política.",
-    "deviceWorkspaceUnavailable": "Este dispositivo requiere procesamiento local, pero la política del espacio de trabajo de la cuenta guardada no está disponible. Cierra sesión para continuar sin esa cuenta o contacta con tu administrador."
+    "deviceWorkspaceUnavailable": "Este dispositivo requiere procesamiento local, pero la política del espacio de trabajo de la cuenta guardada no está disponible. Cierra sesión para continuar sin esa cuenta o contacta con tu administrador.",
+    "hybrid": "Híbrido"
   },
   "onboarding": {
     "rehaul": {
@@ -631,7 +635,9 @@
       "test": "Prueba",
       "hotkeyToStartStop": "{{hotkey}} para iniciar/detener",
       "holdHotkey": "Mantener {{hotkey}}",
-      "textareaPlaceholder": "Haz clic aquí y usa tu atajo para dictar..."
+      "textareaPlaceholder": "Haz clic aquí y usa tu atajo para dictar...",
+      "hybridDescription": "Mantén para hablar o haz doble toque para manos libres",
+      "hybridHotkey": "Mantén {{hotkey}} o haz doble toque"
     },
     "connectivity": {
       "title": "No podemos conectar con OpenWhispr Cloud desde esta red",
@@ -2168,7 +2174,8 @@
         "hyprlandUnbindDescription": "En Hyprland, OpenWhispr reserva el atajo seleccionado. Cualquier atajo existente de Hyprland que use la misma combinación de teclas se desvinculará cuando OpenWhispr registre su atajo.",
         "waylandXWaylandOnlyTitle": "Las aplicaciones Wayland necesitan un atajo del compositor o acceso de entrada",
         "waylandXWaylandOnlyDescription": "En este escritorio Wayland, OpenWhispr solo detecta los atajos mientras una ventana XWayland tiene el foco. Asigna este comando en la configuración de tu compositor para dictar en cualquier aplicación:",
-        "waylandInputGroupOption": "O concede acceso a los dispositivos de entrada del teclado para que los atajos de pulsar y mantener de OpenWhispr funcionen directamente (cierra sesión y vuelve a entrar después):"
+        "waylandInputGroupOption": "O concede acceso a los dispositivos de entrada del teclado para que los atajos de pulsar y mantener de OpenWhispr funcionen directamente (cierra sesión y vuelve a entrar después):",
+        "hybridHint": "Mantén pulsado mientras hablas o haz doble toque para fijar la escucha manos libres (pulsa de nuevo para detener)."
       },
       "meetingHotkey": {
         "title": "Atajo modo reunión",

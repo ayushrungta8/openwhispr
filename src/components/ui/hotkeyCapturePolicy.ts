@@ -5,7 +5,11 @@ export function hasMetModifierOnlyHoldThreshold(holdDurationMs: number): boolean
 }
 
 export function shouldAcceptModifierOnlyCapture(hotkey: string, holdDurationMs: number): boolean {
-  return hotkey.startsWith("Right") || hasMetModifierOnlyHoldThreshold(holdDurationMs);
+  return (
+    hotkey.startsWith("Right") ||
+    hotkey === "LeftControl" ||
+    hasMetModifierOnlyHoldThreshold(holdDurationMs)
+  );
 }
 
 export function shouldRestoreCaptureFocus(

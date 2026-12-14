@@ -196,12 +196,28 @@ if launchOptions.restoreLeftoverPreferenceOnly {
 
 let fnKeyCode: UInt16 = 63
 
-let rightModifiers: [(UInt16, NSEvent.ModifierFlags, String)] = [
-    (61, .option, "RightOption"),
-    (54, .command, "RightCommand"),
-    (62, .control, "RightControl"),
-    (60, .shift, "RightShift"),
+struct WatchedStandaloneModifier {
+    let keyCode: UInt16
+    let flag: NSEvent.ModifierFlags
+    let name: String
+    let eventPrefix: String
+}
+
+let watchedStandaloneModifiers: [WatchedStandaloneModifier] = [
+    WatchedStandaloneModifier(keyCode: 59, flag: .control, name: "LeftControl", eventPrefix: "LEFT_MOD"),
+    WatchedStandaloneModifier(keyCode: 61, flag: .option, name: "RightOption", eventPrefix: "RIGHT_MOD"),
+    WatchedStandaloneModifier(keyCode: 54, flag: .command, name: "RightCommand", eventPrefix: "RIGHT_MOD"),
+    WatchedStandaloneModifier(keyCode: 62, flag: .control, name: "RightControl", eventPrefix: "RIGHT_MOD"),
+    WatchedStandaloneModifier(keyCode: 60, flag: .shift, name: "RightShift", eventPrefix: "RIGHT_MOD"),
 ]
+
+struct ActiveStandaloneModifier {
+    let entry: WatchedStandaloneModifier
+    var interrupted: Bool
+    var suppressedDown: Bool
+}
+
+var activeStandaloneModifiers: [String: ActiveStandaloneModifier] = [:]
 
 let modifierMask: NSEvent.ModifierFlags = [.control, .command, .option, .shift]
 
@@ -304,14 +320,62 @@ guard let monitor = NSEvent.addGlobalMonitorForEvents(matching: .flagsChanged, h
         emit("FN_UP")
     }
 
-    for (code, flag, name) in rightModifiers {
-        if keyCode == code {
-            emit(flags.contains(flag) ? "RIGHT_MOD_DOWN:\(name)" : "RIGHT_MOD_UP:\(name)")
-            break
+    let currentModifiers = flags.intersection(modifierMask)
+
+    for entry in watchedStandaloneModifiers where entry.keyCode == keyCode {
+        if flags.contains(entry.flag) {
+            let twinStillHeld = activeStandaloneModifiers.values.contains {
+                $0.entry.name != entry.name && $0.entry.flag == entry.flag
+            }
+            if activeStandaloneModifiers[entry.name] == nil {
+                // Pressing this key while another modifier is already down is a chord
+                // (e.g. Shift+LeftControl+T), not a standalone trigger.
+                let alreadyInChord =
+                    !currentModifiers.subtracting(entry.flag).isEmpty ||
+                    fnIsDown ||
+                    !activeStandaloneModifiers.isEmpty
+                activeStandaloneModifiers[entry.name] = ActiveStandaloneModifier(
+                    entry: entry,
+                    interrupted: alreadyInChord,
+                    suppressedDown: alreadyInChord
+                )
+                if !alreadyInChord {
+                    emit("\(entry.eventPrefix)_DOWN:\(entry.name)")
+                }
+            } else if twinStillHeld {
+                let removed = activeStandaloneModifiers.removeValue(forKey: entry.name)
+                if removed?.suppressedDown != true {
+                    emit("\(entry.eventPrefix)_UP:\(entry.name)")
+                }
+            }
+        } else {
+            let removed = activeStandaloneModifiers.removeValue(forKey: entry.name)
+            if removed?.suppressedDown != true {
+                emit("\(entry.eventPrefix)_UP:\(entry.name)")
+            }
+        }
+        break
+    }
+
+    // Recover cleanly if a modifier flag clears without a matching keyCode event.
+    let clearedModifiers = activeStandaloneModifiers.values.filter { !flags.contains($0.entry.flag) }
+    for state in clearedModifiers {
+        activeStandaloneModifiers.removeValue(forKey: state.entry.name)
+        if !state.suppressedDown {
+            emit("\(state.entry.eventPrefix)_UP:\(state.entry.name)")
         }
     }
 
-    let currentModifiers = flags.intersection(modifierMask)
+    // Any extra modifier held alongside a watched standalone key (e.g., Ctrl+Shift or
+    // Cmd+Ctrl) turns it into a chord and must immediately cancel preparation/hold.
+    for (name, state) in activeStandaloneModifiers where !state.interrupted {
+        let hasOtherModifier = !currentModifiers.subtracting(state.entry.flag).isEmpty || fnIsDown || activeStandaloneModifiers.count > 1
+        if hasOtherModifier {
+            activeStandaloneModifiers[name]?.interrupted = true
+            emit("MODIFIER_INTERRUPTED:\(name)")
+        }
+    }
+
     if currentModifiers != lastModifierFlags {
         let released = lastModifierFlags.subtracting(currentModifiers)
         for (flag, name) in releases {
@@ -327,12 +391,16 @@ guard let monitor = NSEvent.addGlobalMonitorForEvents(matching: .flagsChanged, h
     exit(1)
 }
 
-// Detect another key pressed while Fn is held (e.g. Fn+Arrow → Home) so the
-// JS side can cancel an in-progress bare-Fn push-to-talk instead of transcribing noise.
+// Detect another key pressed while Fn or a watched standalone modifier is held
+// (e.g., Fn+Arrow → Home, LeftControl+C → SIGINT) so JS can cancel immediately.
 let keyMonitor = NSEvent.addGlobalMonitorForEvents(matching: .keyDown) { _ in
     if fnIsDown && !fnInterrupted {
         fnInterrupted = true
         emit("FN_INTERRUPTED")
+    }
+    for (name, state) in activeStandaloneModifiers where !state.interrupted {
+        activeStandaloneModifiers[name]?.interrupted = true
+        emit("MODIFIER_INTERRUPTED:\(name)")
     }
 }
 

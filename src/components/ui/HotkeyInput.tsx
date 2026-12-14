@@ -295,13 +295,13 @@ export function HotkeyInput({
     ): ModifierOnlyCapture => {
       const heldKinds = MODIFIER_KINDS.filter((kind) => modifiers[kind]);
 
-      // A lone modifier is only capturable on the right side: that is the side
-      // the native listeners report on its own, and it leaves the left-side key
-      // free for ordinary chords.
+      // A lone modifier is capturable on the right side on all platforms, and
+      // LeftControl is also supported as a standalone modifier on macOS via the
+      // native listener.
       if (heldKinds.length === 1) {
         const kind = heldKinds[0];
         const token = heldModifierToken(kind, codes[kind], platform);
-        if (token.startsWith("Right")) {
+        if (token.startsWith("Right") || (isMac && token === "LeftControl")) {
           return { kind: "hotkey", hotkey: token };
         }
         const rightSideToken =
@@ -322,7 +322,7 @@ export function HotkeyInput({
 
       return null;
     },
-    [platform]
+    [isMac, platform]
   );
 
   const clearFnHeld = useCallback(() => {

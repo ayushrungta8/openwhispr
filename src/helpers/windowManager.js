@@ -1355,11 +1355,11 @@ class WindowManager {
   }
 
   async setActivationModeCache(mode) {
-    const nextMode = mode === "push" ? "push" : "tap";
+    const nextMode = mode === "push" || mode === "hybrid" ? mode : "tap";
     const success = await this.hotkeyManager.setActivationMode(nextMode);
     if (!success) return false;
     this._cachedActivationMode = nextMode;
-    if (nextMode === "tap") this.requestCancelShortcutApproval();
+    if (nextMode === "tap" || nextMode === "hybrid") this.requestCancelShortcutApproval();
     return true;
   }
 

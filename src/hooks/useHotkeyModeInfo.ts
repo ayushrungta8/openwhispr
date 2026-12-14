@@ -19,6 +19,8 @@ export interface HotkeyModeInfo {
   gnomeHoldInputAccessDenied: boolean;
   supportsPushToTalk: boolean;
   pushToTalkUnavailableReason: string | null;
+  supportsHybridMode: boolean;
+  hybridUnavailableReason: string | null;
   /** Linux only: the evdev listener cannot read /dev/input, which Hold needs. */
   linuxInputAccessDenied: boolean;
   /** Unmanaged Wayland without /dev/input access: globalShortcut works only in XWayland apps. */
@@ -36,6 +38,8 @@ const DEFAULT_INFO: HotkeyModeInfo = {
   gnomeHoldInputAccessDenied: false,
   supportsPushToTalk: true,
   pushToTalkUnavailableReason: null,
+  supportsHybridMode: true,
+  hybridUnavailableReason: null,
   linuxInputAccessDenied: false,
   waylandXWaylandOnly: false,
   compositorBindCommand: "open-whispr --toggle-dictation",
@@ -70,6 +74,8 @@ export function useHotkeyModeInfo(scope: string, hotkey?: string): HotkeyModeInf
           gnomeHoldInputAccessDenied: info.gnomeHoldInputAccessDenied ?? false,
           supportsPushToTalk: info.supportsPushToTalk,
           pushToTalkUnavailableReason: info.pushToTalkUnavailableReason,
+          supportsHybridMode: info.supportsHybridMode ?? true,
+          hybridUnavailableReason: info.hybridUnavailableReason ?? null,
           linuxInputAccessDenied: info.linuxInputAccessDenied ?? false,
           waylandXWaylandOnly: info.waylandXWaylandOnly ?? false,
           compositorBindCommand: info.compositorBindCommand ?? "open-whispr --toggle-dictation",

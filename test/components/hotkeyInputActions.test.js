@@ -106,6 +106,10 @@ test("hotkey inputs keep native listeners, validation, capture variants and roll
       assert.equal(values.at(-1), "MouseButton4");
       if (platform === "darwin") {
         await focus();
+        await key("keydown", { key: "Control", code: "ControlLeft", ctrlKey: true });
+        await key("keyup", { key: "Control", code: "ControlLeft" });
+        assert.equal(values.at(-1), "LeftControl");
+        await focus();
         await React.act(async () => native.get("down")());
         await React.act(async () => native.get("up")());
         assert.equal(values.at(-1), "GLOBE");

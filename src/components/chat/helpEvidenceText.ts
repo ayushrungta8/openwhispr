@@ -36,6 +36,7 @@ const activityKeys: Record<string, [string, string]> = {
 const factValues: Record<string, string> = {
   push: "common.hold",
   tap: "common.tap",
+  hybrid: "common.hybrid",
   system: "microphoneSettings.systemDefault",
   "built-in": "microphoneSettings.preferBuiltIn.label",
   "Prefer Built-in Microphone": "microphoneSettings.preferBuiltIn.label",
@@ -48,6 +49,7 @@ const factValues: Record<string, string> = {
   unknown: "common.unknown",
   Hold: "common.hold",
   Tap: "common.tap",
+  Hybrid: "common.hybrid",
   "System Default": "microphoneSettings.systemDefault",
   Unknown: "common.unknown",
   On: "productHelp.on",

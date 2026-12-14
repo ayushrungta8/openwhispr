@@ -158,6 +158,7 @@ function HotkeysControls({ active, linuxPttAvailable, showAlertDialog }: Props) 
     gnomeHoldReleaseKey,
     gnomeHoldInputAccessDenied,
     pushToTalkUnavailableReason,
+    hybridUnavailableReason,
     linuxInputAccessDenied,
     waylandXWaylandOnly,
     compositorBindCommand,
@@ -257,8 +258,15 @@ function HotkeysControls({ active, linuxPttAvailable, showAlertDialog }: Props) 
                     if (mode !== activationMode) setActivationMode(mode);
                   }}
                   pushDisabledReason={pushToTalkUnavailableReason ?? undefined}
+                  hybridDisabledReason={hybridUnavailableReason ?? undefined}
+                  showHybrid={getCachedPlatform() === "darwin"}
                 />
               </div>
+              {activationMode === "hybrid" && (
+                <p className="mt-2 text-xs text-secondary">
+                  {t("settingsPage.general.hotkey.hybridHint")}
+                </p>
+              )}
               {activationMode === "push" && gnomeHoldReleaseKey && (
                 <p className="mt-2 text-xs text-secondary">
                   <BidiInterpolatedText

@@ -289,6 +289,7 @@ export default function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
     gnomeHoldReleaseKey,
     gnomeHoldInputAccessDenied,
     pushToTalkUnavailableReason,
+    hybridUnavailableReason,
     linuxInputAccessDenied,
     waylandXWaylandOnly,
     compositorBindCommand,
@@ -702,6 +703,11 @@ export default function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
       if (activationMode === "push") {
         const info = await window.electronAPI?.getHotkeyModeInfo?.(value);
         if (info && !info.supportsPushToTalk) setActivationMode("tap");
+      } else if (activationMode === "hybrid") {
+        const info = await window.electronAPI?.getHotkeyModeInfo?.(value);
+        if (info && !info.supportsHybridMode) {
+          setActivationMode(info.supportsPushToTalk ? "push" : "tap");
+        }
       }
       hotkeyErrorRef.current = null;
       const registered = await registerHotkey(withExtraDictationHotkeys(value));
@@ -1219,7 +1225,9 @@ export default function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
                       {t(
                         activationMode === "push"
                           ? "onboarding.activation.holdDescription"
-                          : "onboarding.activation.tapDescription"
+                          : activationMode === "hybrid"
+                            ? "onboarding.activation.hybridDescription"
+                            : "onboarding.activation.tapDescription"
                       )}
                     </p>
                   </div>
@@ -1228,6 +1236,8 @@ export default function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
                     value={activationMode}
                     onChange={setActivationMode}
                     pushDisabledReason={pushToTalkUnavailableReason ?? undefined}
+                    hybridDisabledReason={hybridUnavailableReason ?? undefined}
+                    showHybrid={platform === "darwin"}
                   />
                 </div>
                 {activationMode === "push" && gnomeHoldReleaseKey && (
@@ -1290,7 +1300,9 @@ export default function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
             ? `onboarding.rehaul.assistantDemo.scenarios.${scenario}.description`
             : activationMode === "push"
               ? "onboarding.activation.holdHotkey"
-              : "onboarding.rehaul.dictationDemo.description",
+              : activationMode === "hybrid"
+                ? "onboarding.activation.hybridHotkey"
+                : "onboarding.rehaul.dictationDemo.description",
           // Formatted for reading: the raw accelerator would show internal
           // syntax like "GLOBE" or "CommandOrControl+Shift+Space".
           { hotkey: hotkeyInstruction }

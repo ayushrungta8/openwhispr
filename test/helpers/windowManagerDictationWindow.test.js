@@ -689,6 +689,9 @@ function loadMacHotkeyHandlers({ manager, monitor, hotkey }) {
   vm.runInNewContext(block, {
     process: { platform: "darwin" },
     require: (request) => {
+      if (request === "./src/helpers/macNativeActivation") {
+        return require("../../src/helpers/macNativeActivation");
+      }
       assert.equal(request, "./src/helpers/hotkeyManager");
       return {
         isGlobeLikeHotkey: (key) => key === "GLOBE" || key === "Fn",
@@ -696,7 +699,14 @@ function loadMacHotkeyHandlers({ manager, monitor, hotkey }) {
       };
     },
     Date: { now: () => clock.now },
-    setTimeout: (callback) => timers.push(callback),
+    setTimeout: (callback) => {
+      const handle = { callback, cleared: false };
+      timers.push(handle);
+      return handle;
+    },
+    clearTimeout: (handle) => {
+      if (handle) handle.cleared = true;
+    },
     globeKeyManager,
     hotkeyManager: {
       getCurrentHotkey: () => hotkey,
@@ -719,11 +729,15 @@ function loadMacHotkeyHandlers({ manager, monitor, hotkey }) {
   return {
     globeKeyManager,
     clock,
-    runTimers: () => timers.splice(0).forEach((callback) => callback()),
+    runTimers: () =>
+      timers.splice(0).forEach((handle) => {
+        if (!handle.cleared) handle.callback();
+      }),
   };
 }
 
 const MAC_NATIVE_HOTKEYS = [
+  { hotkey: "LeftControl", down: "left-modifier-down", up: "left-modifier-up" },
   { hotkey: "RightOption", down: "right-modifier-down", up: "right-modifier-up" },
   { hotkey: "GLOBE", down: "globe-down", up: "globe-up" },
   { hotkey: "MouseButton4", down: "mouse-button-down", up: "mouse-button-up" },
@@ -774,3 +788,44 @@ for (const { hotkey, down, up } of MAC_NATIVE_HOTKEYS) {
     assert.equal(monitor.lastTargetPid, BROWSER_PID);
   });
 }
+
+test("LeftControl hybrid mode supports hold, double-tap hands-free, and chord interruption in main.js", () => {
+  const monitor = fakeTargetMonitor(EDITOR_PID);
+  const { manager, sent } = dictationManager(monitor, "hybrid");
+  const { globeKeyManager, clock, runTimers } = loadMacHotkeyHandlers({
+    manager,
+    monitor,
+    hotkey: "LeftControl",
+  });
+
+  // 1. Chord interruption cancels hold without stopping target capture or leaking
+  globeKeyManager.emit("left-modifier-down", "LeftControl");
+  runTimers(); // prepare + hold timers fire
+  startRecording(manager, "attempt-1");
+  globeKeyManager.emit("modifier-interrupted", "LeftControl");
+  globeKeyManager.emit("left-modifier-up", "LeftControl");
+  assert.ok(sent.includes("cancel-hotkey-pressed"));
+  finishDictation(manager, "attempt-1");
+
+  // 2. Double-tap locks hands-free and preserves target app PID from tap 2
+  sent.length = 0;
+  clock.now += 1000;
+  monitor.frontmostPid = BROWSER_PID;
+  globeKeyManager.emit("left-modifier-down", "LeftControl");
+  clock.now += 60;
+  globeKeyManager.emit("left-modifier-up", "LeftControl");
+  clock.now += 120;
+  globeKeyManager.emit("left-modifier-down", "LeftControl");
+  clock.now += 60;
+  globeKeyManager.emit("left-modifier-up", "LeftControl");
+  assert.ok(sent.includes("start-dictation"));
+  startRecording(manager, "attempt-2");
+
+  // Switching windows while hands-free stays locked pastes back into BROWSER_PID
+  monitor.frontmostPid = EDITOR_PID;
+  clock.now += 2000;
+  globeKeyManager.emit("left-modifier-down", "LeftControl");
+  globeKeyManager.emit("left-modifier-up", "LeftControl");
+  assert.ok(sent.includes("stop-dictation"));
+  assert.equal(monitor.lastTargetPid, BROWSER_PID);
+});

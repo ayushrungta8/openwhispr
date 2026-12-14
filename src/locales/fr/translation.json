@@ -140,7 +140,10 @@
       "updateFailedCheckFormat": "Impossible de mettre à jour le raccourci vers \"{{hotkey}}\". Vérifiez que le format est valide.",
       "trySuggestions": "Essayez : {{suggestions}}",
       "slotConflict": "Ce raccourci est déjà utilisé pour {{slot}}.",
-      "cosmicConfigReadOnly": "OpenWhispr n'a pas pu enregistrer votre raccourci dans la configuration COSMIC. Vérifiez que ~/.config/cosmic est accessible en écriture."
+      "cosmicConfigReadOnly": "OpenWhispr n'a pas pu enregistrer votre raccourci dans la configuration COSMIC. Vérifiez que ~/.config/cosmic est accessible en écriture.",
+      "leftControlOnlyMac": "La touche Contrôle gauche seule est actuellement prise en charge uniquement sur macOS.",
+      "hybridOnlyMac": "Le mode hybride (Maintenir + Double appui) est actuellement pris en charge uniquement sur macOS.",
+      "hybridNeedsStandaloneKey": "Le mode hybride nécessite une touche macOS autonome (comme Contrôle gauche, Option droite ou Globe/Fn). Utilisez Appui ou Maintenir pour « {{hotkey}} »."
     }
   },
   "systemSettings": {
@@ -248,7 +251,8 @@
     "deviceLocalOnly": "Cet appareil utilise uniquement le traitement local. Les fonctions cloud sont indisponibles, même pour les comptes déjà connectés.",
     "deviceSignInRequired": "Votre organisation exige une connexion sur cet appareil.",
     "devicePolicyInvalid": "La politique de l’appareil est illisible ou invalide. Contactez votre administrateur. OpenWhispr reste inutilisable jusqu’à sa correction.",
-    "deviceWorkspaceUnavailable": "Cet appareil exige un traitement local, mais la politique de l’espace de travail du compte enregistré est indisponible. Déconnectez-vous pour continuer sans ce compte ou contactez votre administrateur."
+    "deviceWorkspaceUnavailable": "Cet appareil exige un traitement local, mais la politique de l’espace de travail du compte enregistré est indisponible. Déconnectez-vous pour continuer sans ce compte ou contactez votre administrateur.",
+    "hybrid": "Hybride"
   },
   "onboarding": {
     "rehaul": {
@@ -631,7 +635,9 @@
       "test": "Test",
       "hotkeyToStartStop": "{{hotkey}} pour démarrer/arrêter",
       "holdHotkey": "Maintenir {{hotkey}}",
-      "textareaPlaceholder": "Cliquez ici puis utilisez votre raccourci pour dicter..."
+      "textareaPlaceholder": "Cliquez ici puis utilisez votre raccourci pour dicter...",
+      "hybridDescription": "Maintenez pour parler ou appuyez deux fois pour le mains libres",
+      "hybridHotkey": "Maintenez {{hotkey}} ou appuyez deux fois"
     },
     "connectivity": {
       "title": "Impossible d'atteindre OpenWhispr Cloud depuis ce réseau",
@@ -2894,7 +2900,8 @@
         "hyprlandUnbindDescription": "Sous Hyprland, OpenWhispr réserve le raccourci sélectionné. Tout raccourci Hyprland existant utilisant la même combinaison de touches sera supprimé quand OpenWhispr enregistrera son raccourci.",
         "waylandXWaylandOnlyTitle": "Les applications Wayland nécessitent un raccourci du compositeur ou un accès aux entrées",
         "waylandXWaylandOnlyDescription": "Sur ce bureau Wayland, OpenWhispr ne détecte les raccourcis que lorsqu'une fenêtre XWayland a le focus. Associez cette commande dans la configuration de votre compositeur pour dicter partout :",
-        "waylandInputGroupOption": "Ou accordez l'accès aux périphériques d'entrée clavier pour que les raccourcis Appuyer et Maintenir d'OpenWhispr fonctionnent directement (déconnectez-vous puis reconnectez-vous ensuite) :"
+        "waylandInputGroupOption": "Ou accordez l'accès aux périphériques d'entrée clavier pour que les raccourcis Appuyer et Maintenir d'OpenWhispr fonctionnent directement (déconnectez-vous puis reconnectez-vous ensuite) :",
+        "hybridHint": "Maintenez pendant que vous parlez, ou appuyez deux fois pour verrouiller l’écoute mains libres (appuyez à nouveau pour arrêter)."
       },
       "meetingHotkey": {
         "title": "Raccourci mode réunion",

@@ -284,6 +284,21 @@ class GlobeKeyManager extends EventEmitter {
             if (modifier) {
               this.emit("right-modifier-up", modifier);
             }
+          } else if (line.startsWith("LEFT_MOD_DOWN:")) {
+            const modifier = line.replace("LEFT_MOD_DOWN:", "").trim();
+            if (modifier) {
+              this.emit("left-modifier-down", modifier);
+            }
+          } else if (line.startsWith("LEFT_MOD_UP:")) {
+            const modifier = line.replace("LEFT_MOD_UP:", "").trim();
+            if (modifier) {
+              this.emit("left-modifier-up", modifier);
+            }
+          } else if (line.startsWith("MODIFIER_INTERRUPTED:")) {
+            const modifier = line.replace("MODIFIER_INTERRUPTED:", "").trim();
+            if (modifier) {
+              this.emit("modifier-interrupted", modifier);
+            }
           } else if (line.startsWith("MODIFIER_UP:")) {
             const modifier = line.replace("MODIFIER_UP:", "").trim().toLowerCase();
             if (modifier) {
