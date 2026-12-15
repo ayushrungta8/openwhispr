@@ -225,6 +225,8 @@ contextBridge.exposeInMainWorld("electronAPI", {
     "dictionary-updated",
     (callback) => (_event, words) => callback(words)
   ),
+  configureSharedVocabularySync: (config) =>
+    ipcRenderer.invoke("configure-shared-vocabulary-sync", config),
   getSnippets: () => ipcRenderer.invoke("db-get-snippets"),
   setSnippets: (snippets, listsAccountId) =>
     ipcRenderer.invoke("db-set-snippets", snippets, listsAccountId),

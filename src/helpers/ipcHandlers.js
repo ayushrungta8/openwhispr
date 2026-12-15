@@ -23,6 +23,7 @@ const {
   HOSTED_STT_WIRE_CLEANUP_FIELD,
 } = require("./hostedSttProtocol");
 const { WARM_IDLE_TIMEOUT_MS } = require("./warmConnectionIdleTimer");
+const { SharedVocabularySync } = require("./sharedVocabularySync");
 const {
   ipcMain,
   app,
@@ -1151,6 +1152,15 @@ class IPCHandlers {
       database: this.databaseManager,
       recommendedDir: path.join(__dirname, "skills", "recommended"),
     });
+    this.sharedVocabularySync = new SharedVocabularySync({
+      userDataDir: app.getPath("userData"),
+      databaseManager: this.databaseManager,
+      environmentManager: this.environmentManager,
+      onDictionaryUpdated: (words) => {
+        broadcastToWindows("dictionary-updated", words);
+        this.parakeetManager?.refreshHotwordsSoon?.();
+      },
+    });
     this.localModelDownloadStatus = new LocalModelDownloadStatus();
     this._retentionCleanupInterval = null;
     this._retentionSettings = { ...DEFAULT_RETENTION_SETTINGS }; // Synced from renderer
@@ -2254,6 +2264,7 @@ class IPCHandlers {
         // still has case-variant dupes), so renderers don't flash ghost rows.
         broadcastToWindows("dictionary-updated", this.databaseManager.getDictionary());
         this.parakeetManager.refreshHotwordsSoon();
+        this.sharedVocabularySync?.scheduleSync?.();
 
         // Show the overlay so the toast is visible (it may have been hidden after dictation)
         this.windowManager.showDictationPanel({ reposition: true, useLastTarget: true });
@@ -2531,6 +2542,14 @@ class IPCHandlers {
     this._remoteCalendarsReady = true;
     const snapshot = this.effectivePolicyManager.getCurrent();
     if (snapshot.success && !snapshot.localOnly) this._startRemoteProductWork();
+  }
+
+  startSharedVocabularySync() {
+    this.sharedVocabularySync?.start?.();
+  }
+
+  stopSharedVocabularySync() {
+    this.sharedVocabularySync?.stop?.();
   }
 
   setupHandlers() {
@@ -3632,6 +3651,7 @@ class IPCHandlers {
       if (isListFromOtherAccount(listsAccountId)) return { success: false, stale: true };
       const result = this.databaseManager.setDictionary(words);
       this.parakeetManager.refreshHotwordsSoon();
+      this.sharedVocabularySync?.scheduleSync?.();
       return result;
     });
 
@@ -3640,7 +3660,10 @@ class IPCHandlers {
         throw new Error("words must be an array");
       }
       const result = this.databaseManager.seedDictionary(words);
-      if (result.seeded) this.parakeetManager.refreshHotwordsSoon();
+      if (result.seeded) {
+        this.parakeetManager.refreshHotwordsSoon();
+        this.sharedVocabularySync?.scheduleSync?.();
+      }
       return result;
     });
 
@@ -3657,7 +3680,13 @@ class IPCHandlers {
       }
       const result = this.databaseManager.applyDictionaryChanges({ add, remove });
       this.parakeetManager.refreshHotwordsSoon();
+      this.sharedVocabularySync?.scheduleSync?.();
       return result;
+    });
+
+    ipcMain.handle("configure-shared-vocabulary-sync", (_event, config) => {
+      this.sharedVocabularySync?.configure?.(config ?? {});
+      return { success: true };
     });
 
     ipcMain.handle("db-get-pending-dictionary", async () => {
@@ -3961,6 +3990,7 @@ class IPCHandlers {
         }
         broadcastToWindows("dictionary-updated", this.databaseManager.getDictionary());
         this.parakeetManager.refreshHotwordsSoon();
+        this.sharedVocabularySync?.scheduleSync?.();
         debugLogger.debug("[AutoLearn] Undo: removed words", { words: validWords });
         return { success: true };
       } catch (err) {
@@ -8080,14 +8110,16 @@ class IPCHandlers {
       return this.environmentManager.getCustomTranscriptionKey();
     });
 
-    ipcMain.handle(
-      "save-custom-transcription-key",
-      saveSecretKey(
-        "getCustomTranscriptionKey",
-        "saveCustomTranscriptionKey",
-        "customTranscriptionApiKey"
-      )
+    const saveCustomTranscriptionKey = saveSecretKey(
+      "getCustomTranscriptionKey",
+      "saveCustomTranscriptionKey",
+      "customTranscriptionApiKey"
     );
+    ipcMain.handle("save-custom-transcription-key", (event, key) => {
+      const result = saveCustomTranscriptionKey(event, key);
+      this.sharedVocabularySync?.scheduleSync?.();
+      return result;
+    });
 
     ipcMain.handle("get-cleanup-custom-key", async () => {
       return this.environmentManager.getCleanupCustomKey();

@@ -181,6 +181,32 @@ function useSettingsLifecycle(): AutoLearnCorrectionsValue {
     });
   }, [applyCustomDictionaryFromExternal]);
 
+  const cloudTranscriptionBaseUrl = useSettingsStore(
+    (settings) => settings.cloudTranscriptionBaseUrl
+  );
+  const customTranscriptionApiKey = useSettingsStore(
+    (settings) => settings.customTranscriptionApiKey
+  );
+  useEffect(() => {
+    if (typeof window === "undefined" || !window.electronAPI?.configureSharedVocabularySync) {
+      return;
+    }
+    const timer = window.setTimeout(() => {
+      window.electronAPI
+        ?.configureSharedVocabularySync?.({
+          baseUrl: cloudTranscriptionBaseUrl || "",
+        })
+        ?.catch?.((err) => {
+          logger.warn(
+            "Failed to configure shared vocabulary sync",
+            { error: (err as Error).message },
+            "settings"
+          );
+        });
+    }, 400);
+    return () => window.clearTimeout(timer);
+  }, [cloudTranscriptionBaseUrl, customTranscriptionApiKey]);
+
   useEffect(() => {
     if (typeof window === "undefined" || !window.electronAPI?.onSnippetsUpdated) return;
     return window.electronAPI.onSnippetsUpdated((snippets: Snippet[]) => {

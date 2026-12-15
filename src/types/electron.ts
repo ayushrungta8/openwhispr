@@ -2276,6 +2276,9 @@ declare global {
         listsAccountId?: string | null
       ) => Promise<{ success: boolean; added: number; removed: number; stale?: boolean }>;
       onDictionaryUpdated?: (callback: (words: string[]) => void) => () => void;
+      configureSharedVocabularySync?: (config: { baseUrl: string }) => Promise<{
+        success: boolean;
+      }>;
       getSnippets?: () => Promise<Array<{ trigger: string; replacement: string }>>;
       setSnippets?: (
         snippets: Array<{ trigger: string; replacement: string }>,
